@@ -1,0 +1,19 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; color: #1f2933; }
+.container { max-width: 1000px; margin: 0 auto; padding: 24px; }
+.grid { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+@media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+.card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+form { display: flex; flex-direction: column; gap: 8px; }
+input, textarea, select, button { font: inherit; padding: 8px; border: 1px solid #cbd2d9; border-radius: 6px; }
+button { background: #2563eb; color: #fff; border: 0; cursor: pointer; }
+button:hover { background: #1d4ed8; }
+ul { list-style: none; padding: 0; margin: 0; }
+li { padding: 10px 0; border-bottom: 1px solid #e4e7eb; }
+li:last-child { border-bottom: 0; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.muted { color: #7b8794; }
+.error { background: #fee2e2; color: #991b1b; padding: 8px 12px; border-radius: 6px; }
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; color: #fff; }
+.badge.OPEN { background: #2563eb; }
+.badge.IN_PROGRESS { background: #d97706; }
+.badge.CLOSED { background: #059669; }
