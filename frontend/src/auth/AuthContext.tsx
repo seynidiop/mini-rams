@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { User } from "oidc-client-ts";
 import type { Role } from "../types";
@@ -17,6 +17,8 @@ interface AuthContextValue {
   isAdmin: boolean;
   login: (returnTo?: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Vrai entre le clic sur « Déconnexion » et la redirection effective vers Keycloak. */
+  loggingOut: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -44,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [oidcUser, setOidcUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,16 +82,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [auth]);
 
   const user = useMemo(() => toCurrentUser(oidcUser), [oidcUser]);
+  const login = useCallback((returnTo?: string) => auth.login(returnTo), [auth]);
+  const logout = useCallback(async () => {
+    // signoutRedirect() efface l'utilisateur local avant de naviguer vers
+    // Keycloak. Sans ce drapeau, RequireAuth verrait user === null et lancerait
+    // login() en parallèle, ce qui annulerait la requête de déconnexion.
+    setLoggingOut(true);
+    await auth.logout();
+  }, [auth]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       loading,
       isAdmin: user?.roles.includes("ADMIN") ?? false,
-      login: (returnTo) => auth.login(returnTo),
-      logout: () => auth.logout(),
+      login,
+      logout,
+      loggingOut,
     }),
-    [user, loading, auth],
+    [user, loading, login, logout, loggingOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -2,6 +2,8 @@ import { UserManager, WebStorageStateStore, type User } from "oidc-client-ts";
 import { config } from "../config";
 
 export const CALLBACK_PATH = "/callback";
+export const LOGIN_PATH = "/login";
+export const LOGGED_OUT_PATH = "/logged-out";
 const DEFAULT_RETURN_TO = "/audits";
 
 interface LoginState {
@@ -20,7 +22,9 @@ export class AuthService {
       authority: `${config.keycloakUrl}/realms/${config.realm}`,
       client_id: config.clientId,
       redirect_uri: `${window.location.origin}${CALLBACK_PATH}`,
-      post_logout_redirect_uri: `${window.location.origin}/`,
+      // Après le logout Keycloak, on revient sur /login qui relance la connexion
+      // et affiche donc la mire de connexion Keycloak.
+      post_logout_redirect_uri: `${window.location.origin}${LOGIN_PATH}`,
       response_type: "code",
       scope: "openid profile email",
       automaticSilentRenew: true, 
@@ -66,9 +70,19 @@ export class AuthService {
     return user && !user.expired ? user.access_token : null;
   }
 
-  /** Ferme la session Keycloak puis revient sur l'application. */
-  logout(): Promise<void> {
-    return this.manager.signoutRedirect();
+  /** Ferme la session Keycloak puis revient sur /login (mire de connexion Keycloak). */
+  async logout(): Promise<void> {
+    try {
+      // oidc-client-ts efface la session locale (sessionStorage) puis redirige
+      // vers le endpoint end-session de Keycloak avec l'id_token_hint.
+      await this.manager.signoutRedirect();
+    } catch (error) {
+      // La session locale a déjà été effacée. En cas d'échec (Keycloak
+      // injoignable, découverte OIDC en erreur...), on affiche la page de
+      // déconnexion pour ne pas relancer immédiatement une connexion.
+      console.error("Échec de la déconnexion Keycloak", error);
+      window.location.replace(LOGGED_OUT_PATH);
+    }
   }
 
   /** Notifie les changements d'utilisateur (connexion, renouvellement, déconnexion). Retourne la fonction de désabonnement. */

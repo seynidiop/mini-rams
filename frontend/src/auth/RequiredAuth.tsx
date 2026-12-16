@@ -5,17 +5,20 @@ import { useAuth } from "./AuthContext";
 
 /** Protège les pages : sans utilisateur connecté, redirige vers la page de connexion Keycloak. */
 export default function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading, login } = useAuth();
+  const { user, loading, loggingOut, login } = useAuth();
   const location = useLocation();
   const redirecting = useRef(false);
 
   useEffect(() => {
-    if (!loading && !user && !redirecting.current) {
+    // Pendant une déconnexion, surtout ne pas relancer login() : la navigation
+    // vers Keycloak est en cours et doit aboutir.
+    if (!loading && !loggingOut && !user && !redirecting.current) {
       redirecting.current = true;
       void login(location.pathname);
     }
-  }, [loading, user, login, location.pathname]);
+  }, [loading, loggingOut, user, login, location.pathname]);
 
+  if (loggingOut) return <Splash message="Déconnexion en cours…" />;
   if (loading || !user) return <Splash message="Connexion en cours…" />;
   return <>{children}</>;
 }
