@@ -5,15 +5,13 @@ import com.minirams.service.AuditService;
 import com.minirams.service.NotificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"},
-        methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PATCH, RequestMethod.OPTIONS})
 public class GatewayController {
     private final AuditService auditService;
     private final NotificationService notificationService;
@@ -35,9 +33,18 @@ public class GatewayController {
         return AuditResponse.from(auditService.create(request.titre(), request.description()));
     }
 
+    /** Tout utilisateur connecté peut changer le statut, sauf vers CLOSED (réservé aux ADMIN). */
     @PatchMapping("/audits/{id}/status")
+    @PreAuthorize("hasRole('ADMIN') or #request.statut().name() != 'CLOSED'")
     public AuditResponse updateAuditStatus(@PathVariable Long id, @Valid @RequestBody UpdateStatusRequest request) {
         return AuditResponse.from(auditService.updateStatus(id, request.statut()));
+    }
+
+    /** Réservé aux ADMIN (règle aussi déclarée dans SecurityConfig). */
+    @DeleteMapping("/audits/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAudit(@PathVariable Long id) {
+        auditService.delete(id);
     }
 
     // ---------- /api/notifications/**

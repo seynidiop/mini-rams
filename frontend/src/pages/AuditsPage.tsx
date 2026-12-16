@@ -3,11 +3,14 @@ import AuditList from "../components/AuditList";
 import NotificationList from "../components/NotificationList";
 import { useAudits } from "../hooks/useAudits";
 import { useNotifications } from "../hooks/useNotifications";
+import { useAuth } from "../auth/AuthContext";
 
 export default function AuditsPage() {
-  const { audits, error, changeStatus } = useAudits();
+  const { isAdmin } = useAuth();
+  const { audits, error, changeStatus,remove } = useAudits();
   const { notifications } = useNotifications();
   const created = (useLocation().state as { created?: string } | null)?.created;
+                                      
 
   return (
     <>
@@ -20,7 +23,7 @@ export default function AuditsPage() {
       {error && <p className="error">{error}</p>}
 
       <div className="grid">
-        <AuditList audits={audits} onStatusChange={changeStatus} />
+        <AuditList audits={audits} isAdmin={isAdmin} onStatusChange={changeStatus} onDelete={remove} />
         <NotificationList notifications={notifications} />
       </div>
     </>

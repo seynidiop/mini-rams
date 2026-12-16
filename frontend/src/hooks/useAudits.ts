@@ -1,15 +1,17 @@
 import { useCallback, useState } from "react";
 import { auditApi, type AuditApi } from "../api/auditApi";
-import type { Audit, AuditStatus, CreateAuditRequest } from "../types";
+import { describeError } from "../api/HttpError";
+import type { Audit, AuditStatus } from "../types";
 import { usePolling } from "./usePolling";
 
 interface UseAudits {
   audits: Audit[];
   error: string;
-  create: (audit: CreateAuditRequest) => Promise<void>;
   changeStatus: (id: number, statut: AuditStatus) => Promise<void>;
+  remove: (id: number) => Promise<void>;
 }
 
+/** Liste des audits (rafraîchie automatiquement) + actions sur un audit. */
 export function useAudits(api: AuditApi = auditApi, intervalMs = 5000): UseAudits {
   const [audits, setAudits] = useState<Audit[]>([]);
   const [error, setError] = useState("");
@@ -18,8 +20,8 @@ export function useAudits(api: AuditApi = auditApi, intervalMs = 5000): UseAudit
     try {
       setAudits(await api.list());
       setError("");
-    } catch {
-      setError("Impossible de joindre l'API Gateway.");
+    } catch (e) {
+      setError(describeError(e));
     }
   }, [api]);
 
@@ -30,14 +32,14 @@ export function useAudits(api: AuditApi = auditApi, intervalMs = 5000): UseAudit
       await action();
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur inconnue");
+      setError(describeError(e));
     }
   };
 
   return {
     audits,
     error,
-    create: (audit) => run(() => api.create(audit)),
     changeStatus: (id, statut) => run(() => api.updateStatus(id, statut)),
+    remove: (id) => run(() => api.remove(id)),
   };
 }

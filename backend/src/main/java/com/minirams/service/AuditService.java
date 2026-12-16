@@ -9,4 +9,5 @@ public interface AuditService {
     List<Audit> findAll();
     Audit create(String titre, String description);
     Audit updateStatus(Long id, AuditStatus statut);
+    void delete(Long id);
 }

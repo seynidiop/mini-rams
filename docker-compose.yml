@@ -1,6 +1,10 @@
 services:
   backend:
     build: ./backend
+    environment:
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/mini-rams
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/mini-rams/protocol/openid-connect/certs
+    depends_on: [keycloak]
     ports: ["8080:8080"]
 
   frontend:
@@ -8,5 +12,20 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: http://localhost:8080
+        VITE_KEYCLOAK_URL: http://localhost:8180
+        VITE_KEYCLOAK_REALM: mini-rams
+        VITE_KEYCLOAK_CLIENT_ID: mini-rams-frontend
     depends_on: [backend]
     ports: ["3000:80"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_STRICT: "false"
+    volumes:
+      - ./keycloak/realm-mini-rams.json:/opt/keycloak/data/import/realm-mini-rams.json:ro
+    ports: ["8180:8080"]

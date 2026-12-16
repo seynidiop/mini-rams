@@ -46,4 +46,12 @@ public class AuditServiceImpl implements AuditService {
         audit.setStatut(statut);
         return repository.save(audit);
     }
+
+    @Override
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new AuditNotFoundException(id);
+        }
+        repository.deleteById(id);
+    }
 }

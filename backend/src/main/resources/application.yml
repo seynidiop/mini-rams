@@ -9,3 +9,13 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Émetteur attendu dans le jeton (URL vue par le NAVIGATEUR)
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/mini-rams}
+          # Où télécharger les clés publiques (URL vue par le BACKEND)
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/mini-rams/protocol/openid-connect/certs}
+          # Le jeton doit avoir été émis pour cette API
+          audiences: mini-rams-gateway

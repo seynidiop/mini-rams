@@ -19,3 +19,5 @@ export interface AppNotification {
   auditId: number | null;
   createdAt: string;
 }
+
+export type Role = "ADMIN" | "USER";
